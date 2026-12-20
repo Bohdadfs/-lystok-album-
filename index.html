@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#323639">
   <title>Листок — цифровий альбом</title>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <style>
     :root{--ink:#202124;--muted:#9aa0a6;--paper:#fff;--cream:#323639;--green:#8ab4f8;--green2:#a8c7fa;--line:#5f6368;--shadow:0 24px 70px rgba(0,0,0,.35)}
     *{box-sizing:border-box}
@@ -104,6 +105,27 @@
     #docxHost{position:fixed;left:-12000px;top:0;width:794px;z-index:-1;pointer-events:none}
     @media(max-width:800px){.reader-bar{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:0 10px}.reader-title{display:none}.toolbar-left{gap:4px}.book-wrap{width:min(96vw,720px);height:min(70vh,570px);min-height:0}.nav-prev{left:-10px}.nav-next{right:-10px}.nav-arrow{width:40px;height:40px;margin-top:-20px;background:rgba(50,54,57,.96)}.hint{display:none}}
     @media(max-width:560px){.reader-bar{height:50px;gap:4px;padding:0 6px}.toolbar-left .secondary{font-size:11px;padding:7px 8px}.pdf-tools{gap:1px}.page-selector{gap:4px;margin-right:1px;font-size:11px}#pageJump{width:36px;height:25px;font-size:12px}.tool-divider{margin:0 2px}.pdf-control{width:27px;height:29px;font-size:19px}.zoom-value{min-width:35px;font-size:11px}.page-format{display:none}.toolbar-right{gap:2px}.reader-main{padding:8px}.book-wrap{min-height:0;width:96vw;height:55vh}.nav-prev{left:2px}.nav-next{right:2px}.nav-arrow{width:34px;height:34px;margin-top:-17px;opacity:.92}}
+    .btn-3d{width:auto;min-width:40px;padding:0 9px;border:1px solid #5f6368;font-size:12px;font-weight:700;letter-spacing:.05em}
+    .btn-3d:disabled{opacity:.4;cursor:not-allowed}
+    .book3d{position:fixed;inset:0;z-index:16;background:#8e877d;color:#ece8e1;display:none}
+    .book3d.visible{display:block}
+    .stage3d{position:absolute;inset:0}
+    .stage3d canvas{display:block;touch-action:none;cursor:grab}.stage3d canvas:active{cursor:grabbing}
+    .bar3d{position:absolute;left:0;right:0;top:0;min-height:60px;display:flex;align-items:center;gap:12px;padding:10px 14px;pointer-events:none}
+    .bar3d>*{pointer-events:auto}
+    .title3d{flex:1 1 0;min-width:0;font-size:14px;font-weight:600;color:#2c2823;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .binding3d{display:flex;flex:none;background:rgba(36,33,29,.62);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px;backdrop-filter:blur(6px)}
+    .binding3d button{border:0;background:transparent;color:#d9d4cb;font-size:13px;padding:7px 14px;border-radius:999px;white-space:nowrap}
+    .binding3d button:hover{background:rgba(255,255,255,.08)}
+    .binding3d button.active{background:#f1ece2;color:#2a2621;font-weight:600}
+    .actions3d{flex:1 1 0;display:flex;justify-content:flex-end;gap:8px}
+    .btn3d{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(28,26,23,.72);color:#f1f3f4;display:grid;place-items:center;font-size:18px;line-height:1}
+    .btn3d:hover{background:rgba(60,56,50,.9)}.btn3d:disabled{opacity:.3;cursor:not-allowed}
+    .nav3d{position:absolute;top:50%;margin-top:-22px;width:46px;height:46px;font-size:24px}
+    .prev3d{left:18px}.next3d{right:18px}
+    .foot3d{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;justify-content:center;align-items:center;gap:14px;padding:8px 16px;border-radius:999px;font-size:12px;color:#d6d0c6;background:rgba(36,33,29,.62);white-space:nowrap;pointer-events:none}
+    .page3d{font-size:14px;font-weight:600;color:#f3eee5}
+    @media(max-width:760px){.title3d{display:none}.actions3d{flex:none}.bar3d{justify-content:space-between;gap:6px;padding:8px}.binding3d button{padding:6px 9px;font-size:11.5px}.hint3d{display:none}.nav3d{width:40px;height:40px;margin-top:-20px}.prev3d{left:8px}.next3d{right:8px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;scroll-behavior:auto!important}}
   </style>
 </head>
@@ -147,7 +169,7 @@
         <button class="pdf-control" id="zoomOutBtn" aria-label="Зменшити масштаб" title="Зменшити">−</button><span class="zoom-value" id="zoomValue">100%</span><button class="pdf-control" id="zoomInBtn" aria-label="Збільшити масштаб" title="Збільшити">+</button>
         <button class="pdf-control" id="fitBtn" aria-label="Вписати сторінку" title="Вписати сторінку"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 3.75h14a1.25 1.25 0 011.25 1.25v14A1.25 1.25 0 0119 20.25H5A1.25 1.25 0 013.75 19V5A1.25 1.25 0 015 3.75z" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5h8M8 11h8M8 14.5h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="toolbar-right"><span class="page-format" id="pageFormat"></span><button class="icon-btn" id="exportBtn" aria-label="Підготувати посилання на альбом" title="Підготувати посилання на альбом" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3.75v11m0 0 4-4m-4 4-4-4M5 15.75v3.5A1.75 1.75 0 0 0 6.75 21h10.5A1.75 1.75 0 0 0 19 19.25v-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="icon-btn" id="fullscreenBtn" aria-label="На весь екран" title="На весь екран"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="toolbar-right"><span class="page-format" id="pageFormat"></span><button class="icon-btn btn-3d" id="view3dBtn" aria-label="Відкрити 3D-перегляд альбому" title="3D-перегляд: альбом на столі" disabled>3D</button><button class="icon-btn" id="exportBtn" aria-label="Підготувати посилання на альбом" title="Підготувати посилання на альбом" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3.75v11m0 0 4-4m-4 4-4-4M5 15.75v3.5A1.75 1.75 0 0 0 6.75 21h10.5A1.75 1.75 0 0 0 19 19.25v-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="icon-btn" id="fullscreenBtn" aria-label="На весь екран" title="На весь екран"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </header>
     <div class="reader-main">
       <div class="book-wrap" id="bookWrap">
@@ -160,6 +182,17 @@
       </div>
     </div>
     <div class="hint">Клавіші ← → для перегортання</div>
+  </section>
+  <section class="book3d" id="book3d" aria-label="3D-перегляд альбому">
+    <div class="stage3d" id="stage3d"></div>
+    <header class="bar3d">
+      <div class="title3d" id="book3dTitle">3D-альбом</div>
+      <div class="binding3d" id="binding3d" role="group" aria-label="Тип палітурки"><button data-binding="glued">Склейка</button><button data-binding="hard">Тверда палітурка</button><button data-binding="spiral">Пружинка</button></div>
+      <div class="actions3d"><button class="btn3d" id="reset3dBtn" title="Повернути вид" aria-label="Повернути вид">⟲</button><button class="btn3d" id="close3dBtn" title="Закрити 3D (Esc)" aria-label="Закрити 3D-перегляд">✕</button></div>
+    </header>
+    <button class="btn3d nav3d prev3d" id="prev3dBtn" aria-label="Попередній розворот">‹</button>
+    <button class="btn3d nav3d next3d" id="next3dBtn" aria-label="Наступний розворот">›</button>
+    <div class="foot3d"><span class="page3d" id="page3d">1</span><span class="hint3d">Тягни, щоб обертати · колесо — наблизити · клік по сторінці — гортати</span></div>
   </section>
   <div class="loading" id="loading"><div class="loading-inner"><div class="spinner"></div><div id="loadingText">Готуємо сторінки альбому…</div></div></div>
   <div id="docxHost" aria-hidden="true"></div>
@@ -188,7 +221,7 @@
 
     function toast(message,duration=3200){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),duration)}
     function setLoading(on,text='Готуємо сторінки альбому…'){$('loadingText').textContent=text;$('loading').classList.toggle('show',on)}
-    function updateImportStatus(){const n=pages.length;$('fileStatus').textContent=n?`${n} ${n===1?'сторінка готова':n<5?'сторінки готові':'сторінок готово'}`:'Ще нічого не завантажено';$('openBtn').disabled=!n;$('exportBtn').disabled=!n;$('emptyPrompt').classList.toggle('hidden',!!n)}
+    function updateImportStatus(){const n=pages.length;$('fileStatus').textContent=n?`${n} ${n===1?'сторінка готова':n<5?'сторінки готові':'сторінок готово'}`:'Ще нічого не завантажено';$('openBtn').disabled=!n;$('exportBtn').disabled=!n;$('view3dBtn').disabled=!n;$('emptyPrompt').classList.toggle('hidden',!!n)}
     function imagePage(src,name,width=800,height=1100,format=''){return {src,name,width,height,format}}
     function identifyPaperSize(widthPt,heightPt){
       const widthMm=widthPt*25.4/72,heightMm=heightPt*25.4/72,shortSide=Math.min(widthMm,heightMm),longSide=Math.max(widthMm,heightMm);
@@ -565,12 +598,348 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
     function jumpToPage(){if(!pageFlip||!pages.length)return;const number=Math.min(pages.length,Math.max(1,Math.round(Number($('pageJump').value)||1)));$('pageJump').value=String(number);const target=flipMeta.findIndex(item=>item.pageIndex===number-1);pageFlip.turnToPage(target<0?number-1:target);applyBookShape();syncBookToCurrentPage();updateBook();refreshCurrentPdfQuality()}
     $('pageJump').addEventListener('change',jumpToPage);$('pageJump').addEventListener('keydown',event=>{if(event.key==='Enter'){jumpToPage();$('pageJump').blur()}});
     $('nextBtn').addEventListener('click',()=>turnPage('forward'));$('prevBtn').addEventListener('click',()=>turnPage('backward'));
-    document.addEventListener('keydown',e=>{if(!$('reader').classList.contains('visible'))return;if(e.target instanceof HTMLInputElement)return;if(e.key==='ArrowRight')turnPage('forward');if(e.key==='ArrowLeft')turnPage('backward');if(e.key==='+'||e.key==='=')changeZoom(zoomLevel+.1);if(e.key==='-')changeZoom(zoomLevel-.1);if(e.key==='0')changeZoom(1)});
+    document.addEventListener('keydown',e=>{if(book3d){if(e.key==='ArrowRight')book3d.next();else if(e.key==='ArrowLeft')book3d.prev();else if(e.key==='Escape')close3D();return}if(!$('reader').classList.contains('visible'))return;if(e.target instanceof HTMLInputElement)return;if(e.key==='ArrowRight')turnPage('forward');if(e.key==='ArrowLeft')turnPage('backward');if(e.key==='+'||e.key==='=')changeZoom(zoomLevel+.1);if(e.key==='-')changeZoom(zoomLevel-.1);if(e.key==='0')changeZoom(1)});
     const bookWrap=$('bookWrap');
     for(const type of ['dragenter','dragover'])bookWrap.addEventListener(type,e=>{e.preventDefault();bookWrap.classList.add('drag')});
     for(const type of ['dragleave','drop'])bookWrap.addEventListener(type,e=>{e.preventDefault();bookWrap.classList.remove('drag')});
     bookWrap.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
     let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitBookArea(activePageAspect);refreshFlipLayout();updateBook();refreshCurrentPdfQuality()},90)});
+    // ===== 3D-перегляд альбому =====
+    const BINDING_KEY='album3dBinding',BINDINGS=['glued','hard','spiral'];
+    let book3d=null,book3dOpening=false;
+    function bookSides(){
+      const sides=[];
+      pages.forEach((page,index)=>{if(pages.length>=3&&pages.length%2===1&&index===pages.length-1)sides.push({blank:true});sides.push({pageIndex:index})});
+      if(sides.length%2)sides.push({blank:true});
+      return sides;
+    }
+    function savedBinding(){try{const value=localStorage.getItem(BINDING_KEY);return BINDINGS.includes(value)?value:'glued'}catch{return 'glued'}}
+    function storeBinding(value){try{localStorage.setItem(BINDING_KEY,value)}catch{}}
+    function makeTableCanvas(){
+      const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+      const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size),d=img.data;
+      let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      for(let k=0;k<d.length;k+=4){const n=(rnd()-.5)*7;d[k]=192+n;d[k+1]=185+n;d[k+2]=174+n;d[k+3]=255}
+      ctx.putImageData(img,0,0);return canvas;
+    }
+    function makeContactCanvas(){
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+      const ctx=canvas.getContext('2d');ctx.filter='blur(20px)';ctx.fillStyle='#fff';ctx.fillRect(46,46,164,164);return canvas;
+    }
+    async function averageCoverColor(){
+      try{
+        const record=pages[0],img=new Image();img.src=record.lowSrc||record.src;await img.decode();
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=24;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,24,24);
+        const data=ctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0;for(let k=0;k<data.length;k+=4){r+=data[k];g+=data[k+1];b+=data[k+2]}
+        const n=data.length/4;return [r/n*.62,g/n*.62,b/n*.62];
+      }catch{return [60,57,52]}
+    }
+
+    function createAlbum3D(THREE,OrbitControls,RoomEnvironment,options){
+      const host=$('stage3d'),sides=bookSides(),sheetCount=sides.length/2,aspect=pageAspect(pages[0]);
+      const PAGE_H=1,PAGE_W=aspect,SEG=36,small=Math.min(window.innerWidth,window.innerHeight)<700;
+      const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+      renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping??THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+      host.append(renderer.domElement);
+      const maxAniso=renderer.capabilities.getMaxAnisotropy();
+      const scene=new THREE.Scene(),background=new THREE.Color(0x8e877d);scene.background=background;scene.fog=new THREE.Fog(background,5.5,12);
+      const pmrem=new THREE.PMREMGenerator(renderer),envTexture=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTexture;scene.environmentIntensity=.3;
+      const camera=new THREE.PerspectiveCamera(32,1,.05,60);
+      const controls=new OrbitControls(camera,renderer.domElement);
+      Object.assign(controls,{enableDamping:true,dampingFactor:.08,minDistance:1.1,maxDistance:8,maxPolarAngle:Math.PI*.46,screenSpacePanning:true,zoomSpeed:.9,rotateSpeed:.7});
+      scene.add(new THREE.HemisphereLight(0xfff5e8,0x2b2118,.5));
+      const sun=new THREE.DirectionalLight(0xfff0dc,2.15);sun.position.set(-2.4,4.6,2.8);sun.castShadow=true;
+      const shadowSize=small?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);
+      Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.2,bottom:-2.2,near:.5,far:12});sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.bias=-.0004;sun.shadow.normalBias=.008;scene.add(sun);
+      const rim=new THREE.DirectionalLight(0xdfe8ff,.3);rim.position.set(3,2.5,-2);scene.add(rim);
+
+      const shared=[];const keep=item=>{shared.push(item);return item};
+      const woodTexture=keep(new THREE.CanvasTexture(makeTableCanvas()));woodTexture.colorSpace=THREE.SRGBColorSpace;woodTexture.wrapS=woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(24,24);woodTexture.anisotropy=maxAniso;
+      const table=new THREE.Mesh(keep(new THREE.PlaneGeometry(16,16)),keep(new THREE.MeshStandardMaterial({map:woodTexture,roughness:.9,metalness:0})));
+      table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
+      const bookGroup=new THREE.Group();bookGroup.rotation.y=-.05;scene.add(bookGroup);
+      const contactTexture=keep(new THREE.CanvasTexture(makeContactCanvas()));
+      const contact=new THREE.Mesh(keep(new THREE.PlaneGeometry(1,1)),keep(new THREE.MeshBasicMaterial({map:contactTexture,color:0x000000,transparent:true,opacity:.5,depthWrite:false})));
+      contact.rotation.x=-Math.PI/2;contact.position.y=.0012;contact.renderOrder=1;bookGroup.add(contact);
+      const coverMaterial=keep(new THREE.MeshStandardMaterial({color:0x3c3934,roughness:.62,metalness:0}));
+      averageCoverColor().then(([r,g,b])=>coverMaterial.color.setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace));
+      const edgeCanvas=document.createElement('canvas');edgeCanvas.width=edgeCanvas.height=4;
+      {const ctx=edgeCanvas.getContext('2d');ctx.fillStyle='#f5f2eb';ctx.fillRect(0,0,4,4);ctx.fillStyle='#d8d2c5';ctx.fillRect(0,3,4,1)}
+
+      let spec=null,bookRoot=null,bookItems=[],sheets=[],th=[],yR=[],yL=[],blocks=null,spine=null,buildToken=0;
+      let turned=Math.max(0,Math.min(sheetCount,options.start||0)),anim=null;const queue=[];
+      const textureCache=new Map();
+      const center={value:0,target:0},span={min:0,max:0,tmin:0,tmax:0};
+
+      function specFor(kind){
+        const paper=.0015;
+        if(kind==='hard')return {kind,paper,cover:.012,overhang:.014,hingeX:0,gap:0,bend:.88,coverBend:0};
+        if(kind==='spiral'){
+          const total=paper*Math.max(0,sheetCount-2)+.004*Math.min(2,sheetCount),holeIn=.016,ringR=Math.max(.03,total/2+.011);
+          return {kind,paper,cover:.004,overhang:0,hingeX:-(ringR-holeIn),gap:ringR-holeIn,ringR,holeIn,bend:.45,coverBend:.3};
+        }
+        return {kind:'glued',paper,cover:.0035,overhang:0,hingeX:0,gap:0,bend:.88,coverBend:.6};
+      }
+      const own=item=>{bookItems.push(item);return item};
+      function paperMaterial(roughness=.86){return own(new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0,alphaTest:spec.kind==='spiral'?.5:0}))}
+      function makeFlexSheet(i){
+        const count=(SEG+1)*2,position=new THREE.BufferAttribute(new Float32Array(count*3),3);position.setUsage(THREE.DynamicDrawUsage);
+        const uvFront=new Float32Array(count*2),uvBack=new Float32Array(count*2),indexFront=[],indexBack=[];
+        for(let j=0;j<=SEG;j++){
+          const u=j/SEG;uvFront.set([u,1,u,0],j*4);uvBack.set([1-u,1,1-u,0],j*4);
+          if(j<SEG){const a=2*j,c=2*j+1,b=2*j+2,d=2*j+3;indexFront.push(a,c,b,b,c,d);indexBack.push(a,b,c,b,d,c)}
+        }
+        const geoFront=own(new THREE.BufferGeometry()),geoBack=own(new THREE.BufferGeometry());
+        geoFront.setAttribute('position',position);geoFront.setAttribute('uv',new THREE.BufferAttribute(uvFront,2));geoFront.setIndex(indexFront);
+        geoBack.setAttribute('position',position);geoBack.setAttribute('uv',new THREE.BufferAttribute(uvBack,2));geoBack.setIndex(indexBack);
+        const isCover=i===0||i===sheetCount-1,front=new THREE.Mesh(geoFront,paperMaterial(isCover?.55:.86)),back=new THREE.Mesh(geoBack,paperMaterial(isCover?.55:.86));
+        for(const mesh of [front,back]){mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false}
+        const group=new THREE.Group();group.add(front,back);group.visible=false;bookRoot.add(group);
+        return {i,kind:'flex',group,faces:[front,back],position,geoFront,geoBack,lastKey:''};
+      }
+      function makeBoard(i){
+        const t=spec.cover,o=spec.overhang,w=PAGE_W+o,h=PAGE_H+2*o,pivot=new THREE.Group();
+        const box=new THREE.Mesh(own(new THREE.BoxGeometry(w,t,h)),coverMaterial);box.position.x=w/2;box.castShadow=true;box.receiveShadow=true;
+        const topGeo=own(new THREE.PlaneGeometry(w,h));topGeo.rotateX(-Math.PI/2);
+        const bottomGeo=own(new THREE.PlaneGeometry(w,h));bottomGeo.rotateX(-Math.PI/2);bottomGeo.rotateZ(Math.PI);
+        const top=new THREE.Mesh(topGeo,paperMaterial(.5)),bottom=new THREE.Mesh(bottomGeo,paperMaterial(.5));
+        top.position.set(w/2,t/2+.0006,0);bottom.position.set(w/2,-t/2-.0006,0);
+        for(const mesh of [top,bottom]){mesh.castShadow=true;mesh.receiveShadow=true}
+        pivot.add(box,top,bottom);pivot.visible=false;bookRoot.add(pivot);
+        return {i,kind:'board',group:pivot,faces:[top,bottom]};
+      }
+      function makeBlock(){
+        const texture=own(new THREE.CanvasTexture(edgeCanvas));texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+        const mesh=new THREE.Mesh(own(new THREE.BoxGeometry(1,1,1)),own(new THREE.MeshStandardMaterial({map:texture,roughness:.92,metalness:0})));
+        mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;bookRoot.add(mesh);return {mesh,texture};
+      }
+      function holePositions(){const count=Math.max(6,Math.round(PAGE_H/.046)),list=[];for(let k=0;k<count;k++)list.push(-PAGE_H/2+(k+.5)*PAGE_H/count);return list}
+      function build(kind){
+        clearBook();spec=specFor(kind);buildToken++;
+        bookRoot=new THREE.Group();bookGroup.add(bookRoot);
+        th=Array.from({length:sheetCount},(_,i)=>i===0||i===sheetCount-1?spec.cover:spec.paper);
+        yR=th.map((_,i)=>th.slice(i+1).reduce((a,b)=>a+b,0));yL=th.map((_,i)=>th.slice(0,i).reduce((a,b)=>a+b,0));
+        const total=th.reduce((a,b)=>a+b,0);
+        sheets=th.map((_,i)=>spec.kind==='hard'&&(i===0||i===sheetCount-1)?makeBoard(i):makeFlexSheet(i));
+        blocks={right:makeBlock(),left:makeBlock()};
+        if(spec.kind!=='spiral'){
+          const geo=own(new THREE.CylinderGeometry(1,1,1,28,1,false,Math.PI,Math.PI));geo.rotateX(Math.PI/2);
+          spine=new THREE.Mesh(geo,coverMaterial);spine.castShadow=true;spine.receiveShadow=true;
+          spine.position.set(spec.hingeX,total/2,0);spine.userData={half:total/2+.0005,depth:PAGE_H+2*spec.overhang,bulge:spec.kind==='hard'?Math.max(.006,total*.2):.0025};
+          bookRoot.add(spine);
+        }else{
+          spine=null;
+          const ring=own(new THREE.TorusGeometry(spec.ringR,.0021,8,48)),metal=own(new THREE.MeshStandardMaterial({color:0xb9bec4,metalness:.9,roughness:.28}));
+          const zs=holePositions(),rings=new THREE.InstancedMesh(ring,metal,zs.length*2),dummy=new THREE.Object3D();
+          zs.forEach((z,k)=>{for(const dz of [-.0034,.0034]){dummy.position.set(spec.hingeX,total/2,z+dz);dummy.updateMatrix();rings.setMatrixAt(k*2+(dz<0?0:1),dummy.matrix)}});
+          rings.castShadow=true;rings.receiveShadow=true;own(rings);bookRoot.add(rings);
+        }
+        const target=extents(turned);span.min=span.tmin=target.min;span.max=span.tmax=target.max;center.value=center.target=(target.min+target.max)/2;
+        return refreshTextures();
+      }
+      function clearBook(){
+        if(bookRoot){bookGroup.remove(bookRoot);bookRoot=null}
+        for(const item of bookItems)item.dispose?.();bookItems=[];sheets=[];blocks=null;spine=null;
+        for(const entry of textureCache.values())entry.texture?.dispose();textureCache.clear();
+      }
+      function extents(t){
+        const openLeft=t>0,openRight=t<sheetCount;
+        const right=PAGE_W+spec.overhang,left=spec.kind==='spiral'?-2*spec.gap-PAGE_W:-(PAGE_W+spec.overhang);
+        const spineMin=spec.kind==='spiral'?spec.hingeX-spec.ringR:-.012,spineMax=spec.kind==='spiral'?spec.hingeX+spec.ringR:.012;
+        return {min:openLeft?left:spineMin,max:openRight?right:spineMax};
+      }
+      function punchHoles(canvas,isFront){
+        const ctx=canvas.getContext('2d'),scale=canvas.width/PAGE_W,w=.005*scale,h=.013*canvas.height/PAGE_H,cx=spec.holeIn*scale;
+        ctx.save();ctx.globalCompositeOperation='destination-out';
+        for(const z of holePositions()){const cy=(z+PAGE_H/2)/PAGE_H*canvas.height,x=isFront?cx:canvas.width-cx;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,cy-h/2,w,h,w/2):ctx.rect(x-w/2,cy-h/2,w,h);ctx.fill()}
+        ctx.restore();
+      }
+      function sideTexture(side){
+        if(textureCache.has(side))return textureCache.get(side).promise;
+        const entry={texture:null,promise:null},token=buildToken;textureCache.set(side,entry);
+        entry.promise=(async()=>{
+          const meta=sides[side];let canvas=document.createElement('canvas');
+          if(!meta||meta.blank){canvas.width=600;canvas.height=Math.max(2,Math.round(600/aspect));const ctx=canvas.getContext('2d');ctx.fillStyle='#fbfaf6';ctx.fillRect(0,0,canvas.width,canvas.height)}
+          else{
+            const record=pages[meta.pageIndex],img=new Image();img.src=record.lowSrc||record.src;await img.decode();
+            const scale=Math.min(1,2048/img.naturalWidth);canvas.width=Math.max(2,Math.round(img.naturalWidth*scale));canvas.height=Math.max(2,Math.round(img.naturalHeight*scale));
+            const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          }
+          if(token!==buildToken)return null;
+          if(spec.kind==='spiral')punchHoles(canvas,side%2===0);
+          const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=maxAniso;
+          if(token!==buildToken){texture.dispose();return null}
+          entry.texture=texture;return texture;
+        })().catch(()=>null);
+        return entry.promise;
+      }
+      function neededSheets(){
+        const base=anim?Math.min(turned,turned+anim.dir):turned,set=new Set();
+        for(let i=base-2;i<=base+2;i++)if(i>=0&&i<sheetCount)set.add(i);
+        if(spec.kind==='hard'){set.add(0);set.add(sheetCount-1)}
+        return set;
+      }
+      function refreshTextures(){
+        const need=neededSheets(),wantSides=new Set(),jobs=[];
+        for(const i of need){wantSides.add(2*i);wantSides.add(2*i+1)}
+        for(const sheet of sheets){
+          sheet.faces.forEach((mesh,face)=>{
+            const side=2*sheet.i+face;
+            if(!need.has(sheet.i)){if(mesh.material.map){mesh.material.map=null;mesh.material.needsUpdate=true}return}
+            jobs.push(sideTexture(side).then(texture=>{if(texture&&sheets[sheet.i]===sheet&&mesh.material.map!==texture){mesh.material.map=texture;mesh.material.needsUpdate=true}}));
+          });
+        }
+        for(const [side,entry] of textureCache){if(!wantSides.has(side)){entry.promise.then(texture=>texture?.dispose());textureCache.delete(side)}}
+        return Promise.all(jobs);
+      }
+      function placeFlex(sheet,theta,dir,yBottom){
+        const t=th[sheet.i],isCover=sheet.i===0||sheet.i===sheetCount-1,bend=(isCover?spec.coverBend:spec.bend)*Math.sin(theta)*(dir||1);
+        const key=`${theta.toFixed(5)}|${dir}|${yBottom.toFixed(6)}`;if(sheet.lastKey===key)return;sheet.lastKey=key;
+        const arr=sheet.position.array,ds=PAGE_W/SEG;
+        let x=spec.hingeX+Math.cos(theta)*spec.gap,y=yBottom+t/2+Math.sin(theta)*spec.gap;
+        for(let j=0;j<=SEG;j++){
+          const k=j*6;arr[k]=x;arr[k+1]=y;arr[k+2]=-PAGE_H/2;arr[k+3]=x;arr[k+4]=y;arr[k+5]=PAGE_H/2;
+          const phi=theta+bend*(1-2*(j+.5)/SEG);x+=Math.cos(phi)*ds;y+=Math.sin(phi)*ds;
+        }
+        sheet.position.needsUpdate=true;sheet.geoFront.computeVertexNormals();sheet.geoBack.computeVertexNormals();
+      }
+      function show(i,theta,dir,yBottom){
+        const sheet=sheets[i];sheet.group.visible=true;
+        if(sheet.kind==='board'){sheet.group.position.set(spec.hingeX,yBottom+th[i]/2,0);sheet.group.rotation.z=theta}
+        else placeFlex(sheet,theta,dir,yBottom);
+      }
+      function placeBlock(block,top,bottom,count,xMin,xMax){
+        const height=top-bottom;
+        if(height<1e-5||count<1){block.mesh.visible=false;return}
+        block.mesh.visible=true;block.mesh.scale.set(xMax-xMin,height,PAGE_H);block.mesh.position.set((xMin+xMax)/2,bottom+height/2,0);block.texture.repeat.set(1,count);
+      }
+      function layout(){
+        const animSheet=anim?anim.sheet:-1,right=[],left=[];
+        for(let i=0;i<sheetCount;i++){if(i===animSheet)continue;(i<turned?left:right).push(i)}
+        for(const sheet of sheets)sheet.group.visible=false;
+        const pageMinRight=spec.kind==='spiral'?0:.0015,leftMax=spec.kind==='spiral'?-2*spec.gap:-.0015,leftMin=leftMax-PAGE_W;
+        if(right.length){
+          const top=right[0];show(top,0,0,yR[top]);
+          const boardBottom=spec.kind==='hard'&&right.includes(sheetCount-1)&&top!==sheetCount-1;
+          if(boardBottom)show(sheetCount-1,0,0,yR[sheetCount-1]);
+          placeBlock(blocks.right,yR[top],boardBottom?th[sheetCount-1]:0,right.length-1-(boardBottom?1:0),pageMinRight,PAGE_W);
+        }else blocks.right.mesh.visible=false;
+        if(left.length){
+          const top=left[left.length-1];show(top,Math.PI,0,yL[top]);
+          const boardBottom=spec.kind==='hard'&&left.includes(0)&&top!==0;
+          if(boardBottom)show(0,Math.PI,0,yL[0]);
+          placeBlock(blocks.left,yL[top],boardBottom?th[0]:0,left.length-1-(boardBottom?1:0),leftMin,leftMax);
+        }else blocks.left.mesh.visible=false;
+        if(anim){const i=anim.sheet,p=anim.theta/Math.PI;show(i,anim.theta,anim.dir,yR[i]+(yL[i]-yR[i])*p)}
+        if(spine){
+          const angleOf=i=>anim&&anim.sheet===i?anim.theta:(i<turned?Math.PI:0);
+          const closed=Math.max((1+Math.cos(angleOf(0)))/2,sheetCount>1?(1-Math.cos(angleOf(sheetCount-1)))/2:0);
+          spine.visible=closed>.02;spine.scale.set(spine.userData.bulge*closed,spine.userData.half,spine.userData.depth);
+        }
+      }
+      const total=()=>pages.length;
+      function sideNumber(side){const meta=sides[side];return meta&&!meta.blank?meta.pageIndex+1:null}
+      function updateUi(){
+        const dest=anim?turned+anim.dir:turned,nums=dest<=0?[sideNumber(0)]:dest>=sheetCount?[sideNumber(sheetCount*2-1)??sideNumber(sheetCount*2-2)]:[sideNumber(2*dest-1),sideNumber(2*dest)];
+        $('page3d').textContent=`${nums.filter(Boolean).join('–')||1} / ${total()}`;
+        $('prev3dBtn').disabled=dest<=0;$('next3dBtn').disabled=dest>=sheetCount;
+        for(const button of document.querySelectorAll('#binding3d button'))button.classList.toggle('active',button.dataset.binding===spec.kind);
+      }
+      function begin(dir){
+        if(dir>0&&turned>=sheetCount||dir<0&&turned<=0){queue.length=0;updateUi();return}
+        anim={sheet:dir>0?turned:turned-1,dir,start:performance.now(),dur:queue.length?600:1150,theta:dir>0?0:Math.PI};
+        const target=extents(turned+dir);span.tmin=target.min;span.tmax=target.max;center.target=(target.min+target.max)/2;
+        refreshTextures();updateUi();
+      }
+      function turn(dir){if(anim){if(queue.length<4)queue.push(dir);return}begin(dir)}
+      function fitCamera(){
+        const width=host.clientWidth||1,height=host.clientHeight||1;camera.aspect=width/height;camera.updateProjectionMatrix();
+        const ext=extents(Math.min(1,sheetCount)),cx=(ext.min+ext.max)/2,hz=PAGE_H/2+spec.overhang+.04,turn=new THREE.Matrix4().makeRotationY(bookGroup.rotation.y),points=[];
+        for(const x of [ext.min-.04-cx,ext.max+.04-cx])for(const z of [-hz,hz])for(const y of [0,.07])points.push(new THREE.Vector3(x,y,z).applyMatrix4(turn));
+        const elev=THREE.MathUtils.degToRad(width<height?60:54),az=THREE.MathUtils.degToRad(-12),target=new THREE.Vector3(0,0,.02),probe=new THREE.Vector3();
+        let dist=3;
+        for(let k=0;k<60;k++){
+          camera.position.set(Math.sin(az)*Math.cos(elev)*dist,Math.sin(elev)*dist,Math.cos(az)*Math.cos(elev)*dist+target.z);camera.lookAt(target);camera.updateMatrixWorld();
+          let worst=0;for(const point of points){probe.copy(point).project(camera);worst=Math.max(worst,Math.abs(probe.x)*1.04,Math.abs(probe.y)*1.12)}
+          if(worst>.9)dist*=1.04;else if(worst<.82)dist*=.97;else break;
+        }
+        controls.maxDistance=Math.max(8,dist*1.8);scene.fog.near=dist+1.5;scene.fog.far=dist*1.6+6;controls.target.copy(target);controls.update();
+      }
+      let fitted=false;
+      const resize=()=>{const width=host.clientWidth,height=host.clientHeight;if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();if(!fitted){fitted=true;fitCamera()}};
+      const observer=new ResizeObserver(resize);observer.observe(host);
+      let pointer=null;
+      const onDown=e=>{pointer={x:e.clientX,y:e.clientY,t:performance.now()}};
+      const onUp=e=>{
+        if(!pointer)return;const moved=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y),dt=performance.now()-pointer.t;pointer=null;
+        if(moved>6||dt>450)return;
+        const spinePoint=new THREE.Vector3(spec.hingeX,0,0);bookGroup.localToWorld(spinePoint);spinePoint.project(camera);
+        const rect=renderer.domElement.getBoundingClientRect(),spineX=rect.left+(spinePoint.x+1)/2*rect.width;
+        turn(e.clientX>=spineX?1:-1);
+      };
+      renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onUp);
+      let raf=0,last=performance.now();
+      function frame(now){
+        raf=requestAnimationFrame(frame);
+        const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+        if(anim){
+          const p=Math.min(1,(now-anim.start)/anim.dur),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+          anim.theta=anim.dir>0?e*Math.PI:(1-e)*Math.PI;
+          if(p>=1){turned+=anim.dir;anim=null;refreshTextures();if(queue.length)begin(queue.shift());updateUi()}
+        }
+        const k=1-Math.exp(-dt*4.2);
+        center.value+=(center.target-center.value)*k;span.min+=(span.tmin-span.min)*k;span.max+=(span.tmax-span.max)*k;
+        bookGroup.position.x=-center.value;
+        contact.position.x=(span.min+span.max)/2;contact.scale.set(span.max-span.min+.34,PAGE_H+2*spec.overhang+.34,1);
+        layout();
+        controls.update();if(controls.target.length()>1.6)controls.target.setLength(1.6);
+        renderer.render(scene,camera);
+      }
+      const ready=build(options.binding||'glued');updateUi();resize();raf=requestAnimationFrame(frame);
+      return {
+        ready,
+        next:()=>turn(1),prev:()=>turn(-1),
+        resetView:fitCamera,
+        setBinding(kind){if(!BINDINGS.includes(kind)||kind===spec.kind)return;if(anim){turned+=anim.dir;anim=null}queue.length=0;storeBinding(kind);build(kind);updateUi()},
+        getTurned:()=>anim?turned+anim.dir:turned,
+        destroy(){
+          cancelAnimationFrame(raf);observer.disconnect();
+          renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointerup',onUp);
+          controls.dispose();clearBook();for(const item of shared)item.dispose?.();envTexture.dispose();pmrem.dispose();
+          renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
+        }
+      };
+    }
+    async function open3D(){
+      if(!pages.length||book3d||book3dOpening)return;
+      book3dOpening=true;setLoading(true,'Готуємо 3D-альбом…');
+      try{
+        let modules;
+        try{modules=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js'),import('three/addons/environments/RoomEnvironment.js')])}
+        catch(error){toast('Не вдалося завантажити 3D-перегляд. Перевір інтернет і спробуй ще раз.');return}
+        const [THREE,{OrbitControls},{RoomEnvironment}]=modules;
+        $('book3d').classList.add('visible');$('book3dTitle').textContent=$('albumTitle').textContent;
+        await new Promise(requestAnimationFrame);
+        try{
+          const start=pageFlip?Math.ceil(pageFlip.getCurrentPageIndex()/2):0;
+          book3d=createAlbum3D(THREE,OrbitControls,RoomEnvironment,{start,binding:savedBinding()});
+          await Promise.race([book3d.ready,new Promise(resolve=>setTimeout(resolve,6000))]);
+        }catch(error){console.error(error);try{book3d?.destroy()}catch{}book3d=null;$('book3d').classList.remove('visible');toast('3D-перегляд не підтримується на цьому пристрої або в цьому браузері.')}
+      }finally{book3dOpening=false;setLoading(false)}
+    }
+    function close3D(){
+      if(!book3d)return;
+      const turnedSheets=book3d.getTurned();book3d.destroy();book3d=null;$('book3d').classList.remove('visible');
+      if(pageFlip){const target=turnedSheets<=0?0:Math.min(turnedSheets*2-1,pageFlip.getPageCount()-1);pageFlip.turnToPage(target);applyBookShape();updateBook();refreshCurrentPdfQuality()}
+    }
+    $('view3dBtn').addEventListener('click',open3D);
+    $('close3dBtn').addEventListener('click',close3D);
+    $('reset3dBtn').addEventListener('click',()=>book3d?.resetView());
+    $('prev3dBtn').addEventListener('click',()=>book3d?.prev());$('next3dBtn').addEventListener('click',()=>book3d?.next());
+    for(const button of document.querySelectorAll('#binding3d button'))button.addEventListener('click',()=>book3d?.setBinding(button.dataset.binding));
     fitBookArea(activePageAspect);
     updateImportStatus();updateBook();
   </script>
