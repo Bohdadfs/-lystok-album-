@@ -107,7 +107,7 @@
     @media(max-width:560px){.reader-bar{height:50px;gap:4px;padding:0 6px}.toolbar-left .secondary{font-size:11px;padding:7px 8px}.pdf-tools{gap:1px}.page-selector{gap:4px;margin-right:1px;font-size:11px}#pageJump{width:36px;height:25px;font-size:12px}.tool-divider{margin:0 2px}.pdf-control{width:27px;height:29px;font-size:19px}.zoom-value{min-width:35px;font-size:11px}.page-format{display:none}.toolbar-right{gap:2px}.reader-main{padding:8px}.book-wrap{min-height:0;width:96vw;height:55vh}.nav-prev{left:2px}.nav-next{right:2px}.nav-arrow{width:34px;height:34px;margin-top:-17px;opacity:.92}}
     .btn-3d{width:auto;min-width:40px;padding:0 9px;border:1px solid #5f6368;font-size:12px;font-weight:700;letter-spacing:.05em}
     .btn-3d:disabled{opacity:.4;cursor:not-allowed}
-    .book3d{position:fixed;inset:0;z-index:16;background:#8e877d;color:#ece8e1;display:none}
+    .book3d{position:fixed;inset:0;z-index:16;background:#d2cfca;color:#ece8e1;display:none}
     .book3d.visible{display:block}
     .stage3d{position:absolute;inset:0}
     .stage3d canvas{display:block;touch-action:none;cursor:grab}.stage3d canvas:active{cursor:grabbing}
@@ -619,12 +619,8 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
       const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size),d=img.data;
       let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-      for(let k=0;k<d.length;k+=4){const n=(rnd()-.5)*7;d[k]=192+n;d[k+1]=185+n;d[k+2]=174+n;d[k+3]=255}
+      for(let k=0;k<d.length;k+=4){const n=(rnd()-.5)*5;d[k]=206+n;d[k+1]=203+n;d[k+2]=198+n;d[k+3]=255}
       ctx.putImageData(img,0,0);return canvas;
-    }
-    function makeContactCanvas(){
-      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-      const ctx=canvas.getContext('2d');ctx.filter='blur(20px)';ctx.fillStyle='#fff';ctx.fillRect(46,46,164,164);return canvas;
     }
     async function averageCoverColor(){
       try{
@@ -640,30 +636,39 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       const PAGE_H=1,PAGE_W=aspect,SEG=36,small=Math.min(window.innerWidth,window.innerHeight)<700;
       const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
       renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
-      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.VSMShadowMap;renderer.shadowMap.autoUpdate=false;
       renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping??THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
       host.append(renderer.domElement);
       const maxAniso=renderer.capabilities.getMaxAnisotropy();
-      const scene=new THREE.Scene(),background=new THREE.Color(0x8e877d);scene.background=background;scene.fog=new THREE.Fog(background,5.5,12);
-      const pmrem=new THREE.PMREMGenerator(renderer),envTexture=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTexture;scene.environmentIntensity=.3;
-      const camera=new THREE.PerspectiveCamera(32,1,.05,60);
+      const scene=new THREE.Scene(),background=new THREE.Color(0xd2cfca);scene.background=background;scene.fog=new THREE.Fog(background,5.5,12);
+      const pmrem=new THREE.PMREMGenerator(renderer),envTexture=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTexture;scene.environmentIntensity=.26;
+      const camera=new THREE.PerspectiveCamera(26,1,.05,60);
       const controls=new OrbitControls(camera,renderer.domElement);
       Object.assign(controls,{enableDamping:true,dampingFactor:.08,minDistance:1.1,maxDistance:8,maxPolarAngle:Math.PI*.46,screenSpacePanning:true,zoomSpeed:.9,rotateSpeed:.7});
-      scene.add(new THREE.HemisphereLight(0xfff5e8,0x2b2118,.5));
-      const sun=new THREE.DirectionalLight(0xfff0dc,2.15);sun.position.set(-2.4,4.6,2.8);sun.castShadow=true;
+      scene.add(new THREE.HemisphereLight(0xffffff,0xc9c4bc,.5));
+      const sun=new THREE.DirectionalLight(0xfffcf7,3.1);sun.position.set(1.7,4.4,-2.5);sun.castShadow=true;
       const shadowSize=small?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);
-      Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.2,bottom:-2.2,near:.5,far:12});sun.shadow.camera.updateProjectionMatrix();
-      sun.shadow.bias=-.0004;sun.shadow.normalBias=.008;scene.add(sun);
-      const rim=new THREE.DirectionalLight(0xdfe8ff,.3);rim.position.set(3,2.5,-2);scene.add(rim);
+      Object.assign(sun.shadow.camera,{left:-2.8,right:2.8,top:2.4,bottom:-2.4,near:.5,far:12});sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.bias=-.0006;sun.shadow.normalBias=0;sun.shadow.radius=small?5:7;sun.shadow.blurSamples=16;scene.add(sun);
+      const fill=new THREE.DirectionalLight(0xffffff,.22);fill.position.set(-2.5,3.5,3);scene.add(fill);
 
       const shared=[];const keep=item=>{shared.push(item);return item};
       const woodTexture=keep(new THREE.CanvasTexture(makeTableCanvas()));woodTexture.colorSpace=THREE.SRGBColorSpace;woodTexture.wrapS=woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(24,24);woodTexture.anisotropy=maxAniso;
-      const table=new THREE.Mesh(keep(new THREE.PlaneGeometry(16,16)),keep(new THREE.MeshStandardMaterial({map:woodTexture,roughness:.9,metalness:0})));
+      const table=new THREE.Mesh(keep(new THREE.PlaneGeometry(16,16)),keep(new THREE.MeshStandardMaterial({map:woodTexture,roughness:.95,metalness:0})));
       table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
       const bookGroup=new THREE.Group();bookGroup.rotation.y=-.05;scene.add(bookGroup);
-      const contactTexture=keep(new THREE.CanvasTexture(makeContactCanvas()));
-      const contact=new THREE.Mesh(keep(new THREE.PlaneGeometry(1,1)),keep(new THREE.MeshBasicMaterial({map:contactTexture,color:0x000000,transparent:true,opacity:.5,depthWrite:false})));
-      contact.rotation.x=-Math.PI/2;contact.position.y=.0012;contact.renderOrder=1;bookGroup.add(contact);
+      function shadowLayer(opacity,soft,power,offsetX,offsetZ,lift){
+        const material=keep(new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uHalf:{value:new THREE.Vector2(1,.5)},uSoft:{value:soft},uOpacity:{value:opacity},uPower:{value:power},uColor:{value:new THREE.Color(0x221e1a)}},
+          vertexShader:'varying vec2 vPos;void main(){vPos=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+          fragmentShader:'uniform vec2 uHalf;uniform float uSoft;uniform float uOpacity;uniform float uPower;uniform vec3 uColor;varying vec2 vPos;void main(){vec2 q=abs(vPos)-uHalf;float d=length(max(q,0.0))+min(max(q.x,q.y),0.0);float a=uOpacity*pow(clamp(1.0-d/uSoft,0.0,1.0),uPower);if(a<0.002)discard;gl_FragColor=vec4(uColor,a);\n#include <colorspace_fragment>\n}'}));
+        const mesh=new THREE.Mesh(keep(new THREE.PlaneGeometry(6,3.4)),material);mesh.rotation.x=-Math.PI/2;mesh.renderOrder=1;mesh.userData={offsetX,offsetZ,lift};bookGroup.add(mesh);return mesh;
+      }
+      const shadowLayers=[shadowLayer(.62,.03,1.7,-.003,.005,.0012),shadowLayer(.36,.17,2.3,-.026,.055,.0014)];
+      const gutterCanvas=document.createElement('canvas');gutterCanvas.width=128;gutterCanvas.height=4;
+      {const ctx=gutterCanvas.getContext('2d'),img=ctx.createImageData(128,4);for(let x=0;x<128;x++){const a=Math.round(255*Math.pow(Math.max(0,1-Math.abs(x-63.5)/64),2.4));for(let y=0;y<4;y++){const k=(y*128+x)*4;img.data[k]=img.data[k+1]=img.data[k+2]=255;img.data[k+3]=a}}ctx.putImageData(img,0,0)}
+      const gutterTexture=keep(new THREE.CanvasTexture(gutterCanvas));
+      const gutter=new THREE.Mesh(keep(new THREE.PlaneGeometry(1,1)),keep(new THREE.MeshBasicMaterial({map:gutterTexture,color:0x000000,transparent:true,opacity:.2,depthWrite:false})));
+      gutter.rotation.x=-Math.PI/2;gutter.renderOrder=2;gutter.visible=false;bookGroup.add(gutter);
       const coverMaterial=keep(new THREE.MeshStandardMaterial({color:0x3c3934,roughness:.62,metalness:0}));
       averageCoverColor().then(([r,g,b])=>coverMaterial.color.setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace));
       const edgeCanvas=document.createElement('canvas');edgeCanvas.width=edgeCanvas.height=4;
@@ -684,7 +689,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         return {kind:'glued',paper,cover:.0035,overhang:0,hingeX:0,gap:0,bend:.88,coverBend:.6};
       }
       const own=item=>{bookItems.push(item);return item};
-      function paperMaterial(roughness=.86){return own(new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0,alphaTest:spec.kind==='spiral'?.5:0}))}
+      function paperMaterial(roughness=.78){return own(new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0,alphaTest:spec.kind==='spiral'?.5:0}))}
       function makeFlexSheet(i){
         const count=(SEG+1)*2,position=new THREE.BufferAttribute(new Float32Array(count*3),3);position.setUsage(THREE.DynamicDrawUsage);
         const uvFront=new Float32Array(count*2),uvBack=new Float32Array(count*2),indexFront=[],indexBack=[];
@@ -718,7 +723,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       }
       function holePositions(){const count=Math.max(6,Math.round(PAGE_H/.046)),list=[];for(let k=0;k<count;k++)list.push(-PAGE_H/2+(k+.5)*PAGE_H/count);return list}
       function build(kind){
-        clearBook();spec=specFor(kind);buildToken++;
+        clearBook();spec=specFor(kind);buildToken++;shadowFrames=4;
         bookRoot=new THREE.Group();bookGroup.add(bookRoot);
         th=Array.from({length:sheetCount},(_,i)=>i===0||i===sheetCount-1?spec.cover:spec.paper);
         yR=th.map((_,i)=>th.slice(i+1).reduce((a,b)=>a+b,0));yL=th.map((_,i)=>th.slice(0,i).reduce((a,b)=>a+b,0));
@@ -834,6 +839,8 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
           placeBlock(blocks.left,yL[top],boardBottom?th[0]:0,left.length-1-(boardBottom?1:0),leftMin,leftMax);
         }else blocks.left.mesh.visible=false;
         if(anim){const i=anim.sheet,p=anim.theta/Math.PI;show(i,anim.theta,anim.dir,yR[i]+(yL[i]-yR[i])*p)}
+        gutter.visible=spec.kind!=='spiral'&&left.length>0&&right.length>0;
+        if(gutter.visible){const leftTop=left[left.length-1],rightTop=right[0];gutter.position.set(spec.hingeX,Math.max(yL[leftTop]+th[leftTop],yR[rightTop]+th[rightTop])+.0009,0);gutter.scale.set(.2,PAGE_H,1)}
         if(spine){
           const angleOf=i=>anim&&anim.sheet===i?anim.theta:(i<turned?Math.PI:0);
           const closed=Math.max((1+Math.cos(angleOf(0)))/2,sheetCount>1?(1-Math.cos(angleOf(sheetCount-1)))/2:0);
@@ -859,14 +866,14 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         const width=host.clientWidth||1,height=host.clientHeight||1;camera.aspect=width/height;camera.updateProjectionMatrix();
         const ext=extents(Math.min(1,sheetCount)),cx=(ext.min+ext.max)/2,hz=PAGE_H/2+spec.overhang+.04,turn=new THREE.Matrix4().makeRotationY(bookGroup.rotation.y),points=[];
         for(const x of [ext.min-.04-cx,ext.max+.04-cx])for(const z of [-hz,hz])for(const y of [0,.07])points.push(new THREE.Vector3(x,y,z).applyMatrix4(turn));
-        const elev=THREE.MathUtils.degToRad(width<height?60:54),az=THREE.MathUtils.degToRad(-12),target=new THREE.Vector3(0,0,.02),probe=new THREE.Vector3();
+        const elev=THREE.MathUtils.degToRad(width<height?70:68),az=THREE.MathUtils.degToRad(-6),target=new THREE.Vector3(0,0,.02),probe=new THREE.Vector3();
         let dist=3;
         for(let k=0;k<60;k++){
           camera.position.set(Math.sin(az)*Math.cos(elev)*dist,Math.sin(elev)*dist,Math.cos(az)*Math.cos(elev)*dist+target.z);camera.lookAt(target);camera.updateMatrixWorld();
           let worst=0;for(const point of points){probe.copy(point).project(camera);worst=Math.max(worst,Math.abs(probe.x)*1.04,Math.abs(probe.y)*1.12)}
           if(worst>.9)dist*=1.04;else if(worst<.82)dist*=.97;else break;
         }
-        controls.maxDistance=Math.max(8,dist*1.8);scene.fog.near=dist+1.5;scene.fog.far=dist*1.6+6;controls.target.copy(target);controls.update();
+        controls.maxDistance=Math.max(8,dist*1.8);scene.fog.near=dist*.9;scene.fog.far=dist*2.6+3;controls.target.copy(target);controls.update();
       }
       let fitted=false;
       const resize=()=>{const width=host.clientWidth,height=host.clientHeight;if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();if(!fitted){fitted=true;fitCamera()}};
@@ -881,7 +888,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         turn(e.clientX>=spineX?1:-1);
       };
       renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onUp);
-      let raf=0,last=performance.now();
+      let raf=0,last=performance.now(),shadowFrames=4;
       function frame(now){
         raf=requestAnimationFrame(frame);
         const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
@@ -893,8 +900,10 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         const k=1-Math.exp(-dt*4.2);
         center.value+=(center.target-center.value)*k;span.min+=(span.tmin-span.min)*k;span.max+=(span.tmax-span.max)*k;
         bookGroup.position.x=-center.value;
-        contact.position.x=(span.min+span.max)/2;contact.scale.set(span.max-span.min+.34,PAGE_H+2*spec.overhang+.34,1);
+        for(const layer of shadowLayers){layer.position.set((span.min+span.max)/2+layer.userData.offsetX,layer.userData.lift,layer.userData.offsetZ);layer.material.uniforms.uHalf.value.set((span.max-span.min)/2,PAGE_H/2+spec.overhang)}
         layout();
+        const moving=!!anim||Math.abs(center.target-center.value)>1e-4||Math.abs(span.tmin-span.min)>1e-4||Math.abs(span.tmax-span.max)>1e-4;
+        if(moving||shadowFrames>0){renderer.shadowMap.needsUpdate=true;if(shadowFrames>0)shadowFrames--}
         controls.update();if(controls.target.length()>1.6)controls.target.setLength(1.6);
         renderer.render(scene,camera);
       }
