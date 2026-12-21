@@ -107,7 +107,7 @@
     @media(max-width:560px){.reader-bar{height:50px;gap:4px;padding:0 6px}.toolbar-left .secondary{font-size:11px;padding:7px 8px}.pdf-tools{gap:1px}.page-selector{gap:4px;margin-right:1px;font-size:11px}#pageJump{width:36px;height:25px;font-size:12px}.tool-divider{margin:0 2px}.pdf-control{width:27px;height:29px;font-size:19px}.zoom-value{min-width:35px;font-size:11px}.page-format{display:none}.toolbar-right{gap:2px}.reader-main{padding:8px}.book-wrap{min-height:0;width:96vw;height:55vh}.nav-prev{left:2px}.nav-next{right:2px}.nav-arrow{width:34px;height:34px;margin-top:-17px;opacity:.92}}
     .btn-3d{width:auto;min-width:40px;padding:0 9px;border:1px solid #5f6368;font-size:12px;font-weight:700;letter-spacing:.05em}
     .btn-3d:disabled{opacity:.4;cursor:not-allowed}
-    .book3d{position:fixed;inset:0;z-index:16;background:#d2cfca;color:#ece8e1;display:none}
+    .book3d{position:fixed;inset:0;z-index:16;background:#ebe9e5;color:#ece8e1;display:none}
     .book3d.visible{display:block}
     .stage3d{position:absolute;inset:0}
     .stage3d canvas{display:block;touch-action:none;cursor:grab}.stage3d canvas:active{cursor:grabbing}
@@ -123,9 +123,14 @@
     .btn3d:hover{background:rgba(60,56,50,.9)}.btn3d:disabled{opacity:.3;cursor:not-allowed}
     .nav3d{position:absolute;top:50%;margin-top:-22px;width:46px;height:46px;font-size:24px}
     .prev3d{left:18px}.next3d{right:18px}
-    .foot3d{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;justify-content:center;align-items:center;gap:14px;padding:8px 16px;border-radius:999px;font-size:12px;color:#d6d0c6;background:rgba(36,33,29,.62);white-space:nowrap;pointer-events:none}
+    .foot3d{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+    .pill3d{pointer-events:auto;display:flex;align-items:center;gap:12px;border-radius:999px;background:rgba(36,33,29,.62);border:1px solid rgba(255,255,255,.14);color:#d6d0c6;font-size:12px;white-space:nowrap}
+    .info3d{padding:8px 16px;pointer-events:none}
+    .backdrop3d{gap:0;padding:3px}.backdrop3d button{border:0;background:transparent;color:#d9d4cb;font-size:12.5px;padding:6px 12px;border-radius:999px}
+    .backdrop3d button:hover{background:rgba(255,255,255,.08)}.backdrop3d button.active{background:#f1ece2;color:#2a2621;font-weight:600}
+    .photo3d{padding:8px 15px;color:#f3eee5;font-weight:600;font-size:13px}.photo3d:hover{background:rgba(60,56,50,.85)}
     .page3d{font-size:14px;font-weight:600;color:#f3eee5}
-    @media(max-width:760px){.title3d{display:none}.actions3d{flex:none}.bar3d{justify-content:space-between;gap:6px;padding:8px}.binding3d button{padding:6px 9px;font-size:11.5px}.hint3d{display:none}.nav3d{width:40px;height:40px;margin-top:-20px}.prev3d{left:8px}.next3d{right:8px}}
+    @media(max-width:760px){.foot3d{left:8px;right:8px;bottom:8px;flex-wrap:wrap;justify-content:center}.info3d{order:-1;width:100%;justify-content:center;background:transparent;border:0;color:#3a352f}.info3d .page3d{color:#2c2823}.backdrop3d button{padding:6px 9px;font-size:11.5px}.title3d{display:none}.actions3d{flex:none}.bar3d{justify-content:space-between;gap:6px;padding:8px}.binding3d button{padding:6px 9px;font-size:11.5px}.hint3d{display:none}.nav3d{width:40px;height:40px;margin-top:-20px}.prev3d{left:8px}.next3d{right:8px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;scroll-behavior:auto!important}}
   </style>
 </head>
@@ -192,7 +197,11 @@
     </header>
     <button class="btn3d nav3d prev3d" id="prev3dBtn" aria-label="Попередній розворот">‹</button>
     <button class="btn3d nav3d next3d" id="next3dBtn" aria-label="Наступний розворот">›</button>
-    <div class="foot3d"><span class="page3d" id="page3d">1</span><span class="hint3d">Тягни, щоб обертати · колесо — наблизити · клік по сторінці — гортати</span></div>
+    <div class="foot3d">
+      <div class="pill3d backdrop3d" id="backdrop3d" role="group" aria-label="Фон"><button data-backdrop="plain">Чистий фон</button><button data-backdrop="leaves">Тінь від дерева</button></div>
+      <div class="pill3d info3d"><span class="page3d" id="page3d">1</span><span class="hint3d">Тягни, щоб обертати · колесо — наблизити · клік по сторінці — гортати</span></div>
+      <button class="pill3d photo3d" id="photo3dBtn" title="Зберегти реалістичне фото у високій якості">📷 Фото</button>
+    </div>
   </section>
   <div class="loading" id="loading"><div class="loading-inner"><div class="spinner"></div><div id="loadingText">Готуємо сторінки альбому…</div></div></div>
   <div id="docxHost" aria-hidden="true"></div>
@@ -619,8 +628,35 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
       const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size),d=img.data;
       let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-      for(let k=0;k<d.length;k+=4){const n=(rnd()-.5)*5;d[k]=206+n;d[k+1]=203+n;d[k+2]=198+n;d[k+3]=255}
+      for(let k=0;k<d.length;k+=4){const n=(rnd()-.5)*4;d[k]=229+n;d[k+1]=227+n;d[k+2]=223+n;d[k+3]=255}
       ctx.putImageData(img,0,0);return canvas;
+    }
+    function makeLeafCookie(small){
+      const size=small?1024:2048,k=size/2048;
+      let seed=53;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      const layer=()=>{const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle='#000';x.strokeStyle='#000';x.lineCap='round';x.lineJoin='round';return [c,x]};
+      const [near,nctx]=layer(),[far,fctx]=layer();
+      const leaf=(ctx,x,y,len,angle,alpha)=>{const w=len*(.3+rnd()*.12);ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(len*.22,-w,len*.68,-w*.95,len,0);ctx.bezierCurveTo(len*.68,w*.95,len*.22,w,0,0);ctx.fill();ctx.restore()};
+      const branch=(ctx,x,y,angle,length,depth,scale)=>{
+        let px=x,py=y,a=angle;const step=11*k*scale,steps=Math.max(3,Math.round(length/step)),points=[];
+        ctx.save();ctx.globalAlpha=.55;ctx.lineWidth=Math.max(.8,2.4-depth*.8)*k*scale;ctx.beginPath();ctx.moveTo(px,py);
+        for(let i=0;i<steps;i++){a+=(rnd()-.5)*.24;px+=Math.cos(a)*step;py+=Math.sin(a)*step;ctx.lineTo(px,py);points.push([px,py,a])}
+        ctx.stroke();ctx.restore();
+        points.forEach(([qx,qy,qa],i)=>{
+          if(i>0&&i%2===0){const side=(i/2)%2?1:-1;leaf(ctx,qx,qy,(18+rnd()*14)*k*scale,qa+side*(.6+rnd()*.55),.6+rnd()*.35)}
+          if(depth<2&&i>2&&rnd()<.12)branch(ctx,qx,qy,qa+(rnd()<.5?-1:1)*(.55+rnd()*.45),length*.5,depth+1,scale);
+        });
+        const n=3+Math.floor(rnd()*4);for(let j=0;j<n;j++)leaf(ctx,px,py,(20+rnd()*14)*k*scale,a+(j-(n-1)/2)*.45,.6+rnd()*.35);
+      };
+      const grid=8,cell=size/grid;
+      for(let gx=0;gx<grid;gx++)for(let gy=0;gy<grid;gy++){if(rnd()<.12)continue;branch(nctx,(gx+rnd())*cell,(gy+rnd())*cell,rnd()*Math.PI*2,(190+rnd()*190)*k,0,1)}
+      const mid=size/2;for(const [dx,dy,ang] of [[-330,-150,.25],[120,190,-2.6],[260,-230,2.2],[-120,260,-.9]])branch(nctx,mid+dx*k,mid+dy*k,ang+(rnd()-.5)*.3,(230+rnd()*120)*k,0,1);
+      for(let i=0;i<22;i++)branch(fctx,rnd()*size,rnd()*size,rnd()*Math.PI*2,(160+rnd()*160)*k,1,1.9);
+      const out=document.createElement('canvas');out.width=out.height=size;const octx=out.getContext('2d');
+      octx.fillStyle='#fff';octx.fillRect(0,0,size,size);
+      octx.filter=`blur(${Math.max(1,Math.round(3*k))}px)`;octx.globalAlpha=.16;octx.drawImage(far,0,0);
+      octx.filter=`blur(${k<1?.6:1}px)`;octx.globalAlpha=.36;octx.drawImage(near,0,0);
+      return out;
     }
     async function averageCoverColor(){
       try{
@@ -640,13 +676,13 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping??THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
       host.append(renderer.domElement);
       const maxAniso=renderer.capabilities.getMaxAnisotropy();
-      const scene=new THREE.Scene(),background=new THREE.Color(0xd2cfca);scene.background=background;scene.fog=new THREE.Fog(background,5.5,12);
-      const pmrem=new THREE.PMREMGenerator(renderer),envTexture=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTexture;scene.environmentIntensity=.26;
+      const scene=new THREE.Scene(),background=new THREE.Color(0xebe9e5);scene.background=background;scene.fog=new THREE.Fog(background,5.5,12);
+      const pmrem=new THREE.PMREMGenerator(renderer),envTexture=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTexture;scene.environmentIntensity=.2;
       const camera=new THREE.PerspectiveCamera(26,1,.05,60);
       const controls=new OrbitControls(camera,renderer.domElement);
       Object.assign(controls,{enableDamping:true,dampingFactor:.08,minDistance:1.1,maxDistance:8,maxPolarAngle:Math.PI*.46,screenSpacePanning:true,zoomSpeed:.9,rotateSpeed:.7});
-      scene.add(new THREE.HemisphereLight(0xffffff,0xc9c4bc,.5));
-      const sun=new THREE.DirectionalLight(0xfffcf7,3.1);sun.position.set(1.7,4.4,-2.5);sun.castShadow=true;
+      const hemi=new THREE.HemisphereLight(0xffffff,0xc9c4bc,.42);scene.add(hemi);
+      const sun=new THREE.DirectionalLight(0xfffcf7,2.25);sun.position.set(1.7,4.4,-2.5);sun.castShadow=true;
       const shadowSize=small?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);
       Object.assign(sun.shadow.camera,{left:-2.8,right:2.8,top:2.4,bottom:-2.4,near:.5,far:12});sun.shadow.camera.updateProjectionMatrix();
       sun.shadow.bias=-.0006;sun.shadow.normalBias=0;sun.shadow.radius=small?5:7;sun.shadow.blurSamples=16;scene.add(sun);
@@ -656,6 +692,20 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       const woodTexture=keep(new THREE.CanvasTexture(makeTableCanvas()));woodTexture.colorSpace=THREE.SRGBColorSpace;woodTexture.wrapS=woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(24,24);woodTexture.anisotropy=maxAniso;
       const table=new THREE.Mesh(keep(new THREE.PlaneGeometry(16,16)),keep(new THREE.MeshStandardMaterial({map:woodTexture,roughness:.95,metalness:0})));
       table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
+      const cookie=keep(new THREE.CanvasTexture(makeLeafCookie(small)));cookie.colorSpace=THREE.NoColorSpace;cookie.anisotropy=maxAniso;
+      const sunDir=new THREE.Vector3(1.7,4.4,-2.5).normalize();
+      const leafSun=new THREE.SpotLight(0xfff3e4,2.5,0,.45,.3,0);leafSun.position.copy(sunDir).multiplyScalar(13);leafSun.target.position.set(0,0,0);
+      leafSun.castShadow=true;leafSun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(leafSun.shadow.camera,{near:8,far:19});
+      leafSun.shadow.bias=-.0006;leafSun.shadow.normalBias=0;leafSun.shadow.radius=small?5:7;leafSun.shadow.blurSamples=16;leafSun.map=cookie;leafSun.visible=false;
+      scene.add(leafSun,leafSun.target);
+      let backdrop='plain';
+      function setBackdrop(kind){
+        backdrop=kind==='leaves'?'leaves':'plain';const leaves=backdrop==='leaves';
+        leafSun.visible=leaves;sun.visible=!leaves;
+        hemi.color.set(leaves?0xeef2fb:0xffffff);hemi.intensity=leaves?.5:.42;
+        renderer.shadowMap.needsUpdate=true;shadowFrames=Math.max(shadowFrames,3);
+        for(const button of document.querySelectorAll('#backdrop3d button'))button.classList.toggle('active',button.dataset.backdrop===backdrop);
+      }
       const bookGroup=new THREE.Group();bookGroup.rotation.y=-.05;scene.add(bookGroup);
       function shadowLayer(opacity,soft,power,offsetX,offsetZ,lift){
         const material=keep(new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uHalf:{value:new THREE.Vector2(1,.5)},uSoft:{value:soft},uOpacity:{value:opacity},uPower:{value:power},uColor:{value:new THREE.Color(0x221e1a)}},
@@ -681,26 +731,27 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
 
       function specFor(kind){
         const paper=.0015;
-        if(kind==='hard')return {kind,paper,cover:.012,overhang:.014,hingeX:0,gap:0,bend:.88,coverBend:0};
+        if(kind==='hard')return {kind,paper,cover:.012,overhang:.014,hingeX:0,gap:0,bend:.76,coverBend:0,twist:.44};
         if(kind==='spiral'){
-          const total=paper*Math.max(0,sheetCount-2)+.004*Math.min(2,sheetCount),holeIn=.016,ringR=Math.max(.03,total/2+.011);
-          return {kind,paper,cover:.004,overhang:0,hingeX:-(ringR-holeIn),gap:ringR-holeIn,ringR,holeIn,bend:.45,coverBend:.3};
+          const wire=.0024,total=paper*Math.max(0,sheetCount-2)+.004*Math.min(2,sheetCount),ringR=Math.max(.028,total/2+wire+.008),holeIn=Math.min(.017,ringR*.6);
+          return {kind,paper,cover:.004,overhang:0,hingeX:-(ringR-holeIn),gap:ringR-holeIn,ringR,holeIn,wire,coilY:total/2,lift:ringR+wire-total/2+.0004,bend:.55,coverBend:.4,twist:.34};
         }
-        return {kind:'glued',paper,cover:.0035,overhang:0,hingeX:0,gap:0,bend:.88,coverBend:.6};
+        return {kind:'glued',paper,cover:.0035,overhang:0,hingeX:0,gap:0,bend:.76,coverBend:.55,twist:.44};
       }
       const own=item=>{bookItems.push(item);return item};
       function paperMaterial(roughness=.78){return own(new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0,alphaTest:spec.kind==='spiral'?.5:0}))}
+      const ZSEG=10;
       function makeFlexSheet(i){
-        const count=(SEG+1)*2,position=new THREE.BufferAttribute(new Float32Array(count*3),3);position.setUsage(THREE.DynamicDrawUsage);
+        const rows=ZSEG+1,count=(SEG+1)*rows,position=new THREE.BufferAttribute(new Float32Array(count*3),3);position.setUsage(THREE.DynamicDrawUsage);
         const uvFront=new Float32Array(count*2),uvBack=new Float32Array(count*2),indexFront=[],indexBack=[];
-        for(let j=0;j<=SEG;j++){
-          const u=j/SEG;uvFront.set([u,1,u,0],j*4);uvBack.set([1-u,1,1-u,0],j*4);
-          if(j<SEG){const a=2*j,c=2*j+1,b=2*j+2,d=2*j+3;indexFront.push(a,c,b,b,c,d);indexBack.push(a,b,c,b,d,c)}
+        for(let j=0;j<=SEG;j++)for(let r=0;r<rows;r++){
+          const k=j*rows+r,u=j/SEG,v=1-r/ZSEG;uvFront[k*2]=u;uvFront[k*2+1]=v;uvBack[k*2]=1-u;uvBack[k*2+1]=v;
+          if(j<SEG&&r<ZSEG){const a=k,c=k+1,b=k+rows,d=k+rows+1;indexFront.push(a,c,b,b,c,d);indexBack.push(a,b,c,b,d,c)}
         }
         const geoFront=own(new THREE.BufferGeometry()),geoBack=own(new THREE.BufferGeometry());
         geoFront.setAttribute('position',position);geoFront.setAttribute('uv',new THREE.BufferAttribute(uvFront,2));geoFront.setIndex(indexFront);
         geoBack.setAttribute('position',position);geoBack.setAttribute('uv',new THREE.BufferAttribute(uvBack,2));geoBack.setIndex(indexBack);
-        const isCover=i===0||i===sheetCount-1,front=new THREE.Mesh(geoFront,paperMaterial(isCover?.55:.86)),back=new THREE.Mesh(geoBack,paperMaterial(isCover?.55:.86));
+        const isCover=i===0||i===sheetCount-1,front=new THREE.Mesh(geoFront,paperMaterial(isCover?.55:.78)),back=new THREE.Mesh(geoBack,paperMaterial(isCover?.55:.78));
         for(const mesh of [front,back]){mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false}
         const group=new THREE.Group();group.add(front,back);group.visible=false;bookRoot.add(group);
         return {i,kind:'flex',group,faces:[front,back],position,geoFront,geoBack,lastKey:''};
@@ -719,17 +770,20 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       function makeBlock(){
         const texture=own(new THREE.CanvasTexture(edgeCanvas));texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
         const mesh=new THREE.Mesh(own(new THREE.BoxGeometry(1,1,1)),own(new THREE.MeshStandardMaterial({map:texture,roughness:.92,metalness:0})));
-        mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;bookRoot.add(mesh);return {mesh,texture};
+        mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;
+        if(spec.kind==='spiral'){const pivot=new THREE.Group();pivot.position.set(spec.hingeX,spec.coilY,0);pivot.add(mesh);bookRoot.add(pivot);return {mesh,texture,pivot}}
+        bookRoot.add(mesh);return {mesh,texture};
       }
       function holePositions(){const count=Math.max(6,Math.round(PAGE_H/.046)),list=[];for(let k=0;k<count;k++)list.push(-PAGE_H/2+(k+.5)*PAGE_H/count);return list}
       function build(kind){
         clearBook();spec=specFor(kind);buildToken++;shadowFrames=4;
-        bookRoot=new THREE.Group();bookGroup.add(bookRoot);
+        spec.tilt=spec.kind==='spiral'?Math.asin(Math.min(.2,spec.lift/(PAGE_W+spec.gap))):0;
+        bookRoot=new THREE.Group();bookRoot.position.y=spec.lift||0;bookGroup.add(bookRoot);
         th=Array.from({length:sheetCount},(_,i)=>i===0||i===sheetCount-1?spec.cover:spec.paper);
         yR=th.map((_,i)=>th.slice(i+1).reduce((a,b)=>a+b,0));yL=th.map((_,i)=>th.slice(0,i).reduce((a,b)=>a+b,0));
         const total=th.reduce((a,b)=>a+b,0);
         sheets=th.map((_,i)=>spec.kind==='hard'&&(i===0||i===sheetCount-1)?makeBoard(i):makeFlexSheet(i));
-        blocks={right:makeBlock(),left:makeBlock()};
+        blocks={right:makeBlock(),left:makeBlock()};if(blocks.right.pivot){blocks.right.pivot.rotation.z=-spec.tilt;blocks.left.pivot.rotation.z=spec.tilt}
         if(spec.kind!=='spiral'){
           const geo=own(new THREE.CylinderGeometry(1,1,1,28,1,false,Math.PI,Math.PI));geo.rotateX(Math.PI/2);
           spine=new THREE.Mesh(geo,coverMaterial);spine.castShadow=true;spine.receiveShadow=true;
@@ -737,7 +791,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
           bookRoot.add(spine);
         }else{
           spine=null;
-          const ring=own(new THREE.TorusGeometry(spec.ringR,.0021,8,48)),metal=own(new THREE.MeshStandardMaterial({color:0xb9bec4,metalness:.9,roughness:.28}));
+          const ring=own(new THREE.TorusGeometry(spec.ringR,spec.wire,8,56)),metal=own(new THREE.MeshStandardMaterial({color:0xb9bec4,metalness:.9,roughness:.28}));
           const zs=holePositions(),rings=new THREE.InstancedMesh(ring,metal,zs.length*2),dummy=new THREE.Object3D();
           zs.forEach((z,k)=>{for(const dz of [-.0034,.0034]){dummy.position.set(spec.hingeX,total/2,z+dz);dummy.updateMatrix();rings.setMatrixAt(k*2+(dz<0?0:1),dummy.matrix)}});
           rings.castShadow=true;rings.receiveShadow=true;own(rings);bookRoot.add(rings);
@@ -801,13 +855,18 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         return Promise.all(jobs);
       }
       function placeFlex(sheet,theta,dir,yBottom){
-        const t=th[sheet.i],isCover=sheet.i===0||sheet.i===sheetCount-1,bend=(isCover?spec.coverBend:spec.bend)*Math.sin(theta)*(dir||1);
         const key=`${theta.toFixed(5)}|${dir}|${yBottom.toFixed(6)}`;if(sheet.lastKey===key)return;sheet.lastKey=key;
-        const arr=sheet.position.array,ds=PAGE_W/SEG;
-        let x=spec.hingeX+Math.cos(theta)*spec.gap,y=yBottom+t/2+Math.sin(theta)*spec.gap;
-        for(let j=0;j<=SEG;j++){
-          const k=j*6;arr[k]=x;arr[k+1]=y;arr[k+2]=-PAGE_H/2;arr[k+3]=x;arr[k+4]=y;arr[k+5]=PAGE_H/2;
-          const phi=theta+bend*(1-2*(j+.5)/SEG);x+=Math.cos(phi)*ds;y+=Math.sin(phi)*ds;
+        const t=th[sheet.i],isCover=sheet.i===0||sheet.i===sheetCount-1,bendAmount=isCover?spec.coverBend:spec.bend,twist=(isCover?spec.twist*.5:spec.twist)*(dir||0);
+        const arr=sheet.position.array,ds=PAGE_W/SEG,rows=ZSEG+1,yc=yBottom+t/2;
+        for(let r=0;r<rows;r++){
+          const zr=r/ZSEG-.5,z=zr*PAGE_H,rowTheta=Math.min(Math.PI,Math.max(0,theta+twist*Math.sin(theta)*zr)),bend=bendAmount*Math.sin(rowTheta)*(dir||1);
+          let x,y,tiltOffset=0;
+          if(spec.kind==='spiral'){const d=yR[sheet.i]+t/2-spec.coilY,rot=-spec.tilt+rowTheta*(1+2*spec.tilt/Math.PI),c=Math.cos(rot),sn=Math.sin(rot);x=spec.hingeX+c*spec.gap-sn*d;y=spec.coilY+sn*spec.gap+c*d;tiltOffset=rot-rowTheta}
+          else{x=spec.hingeX+Math.cos(rowTheta)*spec.gap;y=yc+Math.sin(rowTheta)*spec.gap}
+          for(let j=0;j<=SEG;j++){
+            const k=(j*rows+r)*3;arr[k]=x;arr[k+1]=y;arr[k+2]=z;
+            const phi=rowTheta+tiltOffset+bend*(1-2*(j+.5)/SEG);x+=Math.cos(phi)*ds;y+=Math.sin(phi)*ds;
+          }
         }
         sheet.position.needsUpdate=true;sheet.geoFront.computeVertexNormals();sheet.geoBack.computeVertexNormals();
       }
@@ -819,7 +878,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       function placeBlock(block,top,bottom,count,xMin,xMax){
         const height=top-bottom;
         if(height<1e-5||count<1){block.mesh.visible=false;return}
-        block.mesh.visible=true;block.mesh.scale.set(xMax-xMin,height,PAGE_H);block.mesh.position.set((xMin+xMax)/2,bottom+height/2,0);block.texture.repeat.set(1,count);
+        block.mesh.visible=true;block.mesh.scale.set(xMax-xMin,height,PAGE_H);block.mesh.position.set((xMin+xMax)/2-(block.pivot?spec.hingeX:0),bottom+height/2-(block.pivot?spec.coilY:0),0);block.texture.repeat.set(1,count);
       }
       function layout(){
         const animSheet=anim?anim.sheet:-1,right=[],left=[];
@@ -857,7 +916,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
       }
       function begin(dir){
         if(dir>0&&turned>=sheetCount||dir<0&&turned<=0){queue.length=0;updateUi();return}
-        anim={sheet:dir>0?turned:turned-1,dir,start:performance.now(),dur:queue.length?600:1150,theta:dir>0?0:Math.PI};
+        anim={sheet:dir>0?turned:turned-1,dir,start:performance.now(),dur:queue.length?650:1450,theta:dir>0?0:Math.PI};
         const target=extents(turned+dir);span.tmin=target.min;span.tmax=target.max;center.target=(target.min+target.max)/2;
         refreshTextures();updateUi();
       }
@@ -873,10 +932,11 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
           let worst=0;for(const point of points){probe.copy(point).project(camera);worst=Math.max(worst,Math.abs(probe.x)*1.04,Math.abs(probe.y)*1.12)}
           if(worst>.9)dist*=1.04;else if(worst<.82)dist*=.97;else break;
         }
-        controls.maxDistance=Math.max(8,dist*1.8);scene.fog.near=dist*.9;scene.fog.far=dist*2.6+3;controls.target.copy(target);controls.update();
+        controls.maxDistance=Math.min(8,dist*1.6);scene.fog.near=dist*.9;scene.fog.far=dist*2.6+3;controls.target.copy(target);controls.update();
       }
       let fitted=false;
-      const resize=()=>{const width=host.clientWidth,height=host.clientHeight;if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();if(!fitted){fitted=true;fitCamera()}};
+      let fittedAspect=0;
+      const resize=()=>{const width=host.clientWidth,height=host.clientHeight;if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;if(!fitted||Math.abs(camera.aspect-fittedAspect)/fittedAspect>.3){fitted=true;fittedAspect=camera.aspect;fitCamera()}};
       const observer=new ResizeObserver(resize);observer.observe(host);
       let pointer=null;
       const onDown=e=>{pointer={x:e.clientX,y:e.clientY,t:performance.now()}};
@@ -893,7 +953,7 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         raf=requestAnimationFrame(frame);
         const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
         if(anim){
-          const p=Math.min(1,(now-anim.start)/anim.dur),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+          const p=Math.min(1,(now-anim.start)/anim.dur),e=(1-Math.cos(Math.PI*p))/2;
           anim.theta=anim.dir>0?e*Math.PI:(1-e)*Math.PI;
           if(p>=1){turned+=anim.dir;anim=null;refreshTextures();if(queue.length)begin(queue.shift());updateUi()}
         }
@@ -903,15 +963,50 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         for(const layer of shadowLayers){layer.position.set((span.min+span.max)/2+layer.userData.offsetX,layer.userData.lift,layer.userData.offsetZ);layer.material.uniforms.uHalf.value.set((span.max-span.min)/2,PAGE_H/2+spec.overhang)}
         layout();
         const moving=!!anim||Math.abs(center.target-center.value)>1e-4||Math.abs(span.tmin-span.min)>1e-4||Math.abs(span.tmax-span.max)>1e-4;
-        if(moving||shadowFrames>0){renderer.shadowMap.needsUpdate=true;if(shadowFrames>0)shadowFrames--}
+        const sway=leafSun.visible&&!small;
+        if(sway){const t=now/1000;leafSun.target.position.set(Math.sin(t*.5)*.016+Math.sin(t*1.6)*.004,0,Math.sin(t*.37+1)*.01);leafSun.target.updateMatrixWorld()}
+        if(moving||shadowFrames>0||sway){renderer.shadowMap.needsUpdate=true;if(shadowFrames>0)shadowFrames--}
         controls.update();if(controls.target.length()>1.6)controls.target.setLength(1.6);
         renderer.render(scene,camera);
       }
-      const ready=build(options.binding||'glued');updateUi();resize();raf=requestAnimationFrame(frame);
+      const keyLight=()=>leafSun.visible?leafSun:sun;
+      function setShadowSize(size,radius){
+        const light=keyLight();light.shadow.mapSize.set(size,size);light.shadow.radius=radius;
+        if(light.shadow.map){light.shadow.map.dispose();light.shadow.map=null}
+        if(light.shadow.mapPass){light.shadow.mapPass.dispose();light.shadow.mapPass=null}
+        renderer.shadowMap.needsUpdate=true;
+      }
+      async function takePhoto(){
+        const width=host.clientWidth,height=host.clientHeight,longSide=small?2400:3600,ratio=Math.min(4,Math.max(1,longSide/Math.max(width,height)));
+        const prevRatio=renderer.getPixelRatio(),prevSize=keyLight().shadow.mapSize.x,prevRadius=keyLight().shadow.radius,maxTex=renderer.capabilities.maxTextureSize;
+        const photoShadow=Math.min(small?2048:4096,maxTex);
+        cancelAnimationFrame(raf);
+        let shot;
+        try{
+          renderer.setPixelRatio(ratio);renderer.setSize(width,height);
+          setShadowSize(photoShadow,prevRadius*photoShadow/prevSize);
+          keyLight().shadow.blurSamples=32;layout();controls.update();renderer.render(scene,camera);
+          shot=document.createElement('canvas');shot.width=renderer.domElement.width;shot.height=renderer.domElement.height;
+          shot.getContext('2d').drawImage(renderer.domElement,0,0);
+        }finally{
+          renderer.setPixelRatio(prevRatio);renderer.setSize(width,height);setShadowSize(prevSize,prevRadius);keyLight().shadow.blurSamples=16;
+          last=performance.now();raf=requestAnimationFrame(frame);
+        }
+        const ctx=shot.getContext('2d'),w=shot.width,h=shot.height;
+        const vignette=ctx.createRadialGradient(w/2,h*.46,Math.min(w,h)*.35,w/2,h/2,Math.hypot(w,h)*.62);
+        vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(20,16,12,.22)');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+        const grain=document.createElement('canvas');grain.width=grain.height=256;const gctx=grain.getContext('2d'),gimg=gctx.createImageData(256,256);
+        for(let k=0;k<gimg.data.length;k+=4){const v=Math.random()*255;gimg.data[k]=gimg.data[k+1]=gimg.data[k+2]=v;gimg.data[k+3]=255}
+        gctx.putImageData(gimg,0,0);ctx.save();ctx.globalAlpha=.035;ctx.globalCompositeOperation='overlay';ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,w,h);ctx.restore();
+        return await new Promise(resolve=>shot.toBlob(resolve,'image/png'));
+      }
+      const ready=build(options.binding||'glued');setBackdrop(options.backdrop||'plain');updateUi();resize();raf=requestAnimationFrame(frame);
       return {
         ready,
         next:()=>turn(1),prev:()=>turn(-1),
         resetView:fitCamera,
+        setBackdrop(kind){setBackdrop(kind);try{localStorage.setItem('album3dBackdrop',backdrop)}catch{}},
+        takePhoto,
         setBinding(kind){if(!BINDINGS.includes(kind)||kind===spec.kind)return;if(anim){turned+=anim.dir;anim=null}queue.length=0;storeBinding(kind);build(kind);updateUi()},
         getTurned:()=>anim?turned+anim.dir:turned,
         destroy(){
@@ -934,7 +1029,8 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
         await new Promise(requestAnimationFrame);
         try{
           const start=pageFlip?Math.ceil(pageFlip.getCurrentPageIndex()/2):0;
-          book3d=createAlbum3D(THREE,OrbitControls,RoomEnvironment,{start,binding:savedBinding()});
+          let backdrop='plain';try{backdrop=localStorage.getItem('album3dBackdrop')==='leaves'?'leaves':'plain'}catch{}
+          book3d=createAlbum3D(THREE,OrbitControls,RoomEnvironment,{start,binding:savedBinding(),backdrop});
           await Promise.race([book3d.ready,new Promise(resolve=>setTimeout(resolve,6000))]);
         }catch(error){console.error(error);try{book3d?.destroy()}catch{}book3d=null;$('book3d').classList.remove('visible');toast('3D-перегляд не підтримується на цьому пристрої або в цьому браузері.')}
       }finally{book3dOpening=false;setLoading(false)}
@@ -949,6 +1045,18 @@ function turn(dir){if(!flip)return;dir==='next'?flip.flipNext('bottom'):flip.fli
     $('reset3dBtn').addEventListener('click',()=>book3d?.resetView());
     $('prev3dBtn').addEventListener('click',()=>book3d?.prev());$('next3dBtn').addEventListener('click',()=>book3d?.next());
     for(const button of document.querySelectorAll('#binding3d button'))button.addEventListener('click',()=>book3d?.setBinding(button.dataset.binding));
+    for(const button of document.querySelectorAll('#backdrop3d button'))button.addEventListener('click',()=>book3d?.setBackdrop(button.dataset.backdrop));
+    $('photo3dBtn').addEventListener('click',async()=>{
+      if(!book3d)return;setLoading(true,'Рендерю фото у високій якості…');
+      try{
+        await new Promise(requestAnimationFrame);
+        const blob=await book3d.takePhoto();if(!blob)throw new Error('empty');
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=`${($('albumTitle').textContent||'album').trim().replace(/[\\/:*?"<>|]+/g,'_')} 3D.png`;document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),8000);toast('Фото збережено у завантаження.');
+      }catch(error){console.error(error);toast('Не вдалося зробити фото. Спробуй ще раз.')}
+      finally{setLoading(false)}
+    });
     fitBookArea(activePageAspect);
     updateImportStatus();updateBook();
   </script>
